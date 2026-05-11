@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitRight — Expense Splitter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:               #f3fbf7;
+      --surface:          #ffffff;
+      --surface-low:      #edf5f1;
+      --surface-dim:      #dce4e0;
+      --border:           rgba(44, 62, 50, 0.08);
+      --border-solid:     #bacac4;
+      --primary:          #006b5a;
+      --primary-container:#00d1b2;
+      --on-primary:       #ffffff;
+      --text:             #161d1b;
+      --text-variant:     #3b4a45;
+      --muted:            #6b7a75;
+      --danger:           #ba1a1a;
+      --danger-container: #ffdad6;
+      --mint-glow:        rgba(0, 209, 178, 0.15);
+      --radius-sm:        0.5rem;
+      --radius:           1rem;
+      --radius-md:        1.5rem;
+      --radius-full:      9999px;
+      --shadow-ambient:   0 4px 40px rgba(44,62,50,0.08), 0 1px 4px rgba(44,62,50,0.04);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 80px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -120px; right: -80px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,209,178,0.12) 0%, transparent 70%);
+      border-radius: 60% 40% 70% 30% / 50% 60% 40% 50%;
+      pointer-events: none; z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -100px; left: -60px;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(0,107,90,0.08) 0%, transparent 70%);
+      border-radius: 40% 60% 30% 70% / 60% 40% 60% 40%;
+      pointer-events: none; z-index: 0;
+    }
+
+    header {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 10px; height: 10px;
+      background: var(--primary-container);
+      border-radius: 50%;
+    }
+
+    .logo span { color: var(--primary); }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-low);
+      padding: 4px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-solid);
+    }
+
+    .tab-btn {
+      padding: 8px 22px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      box-shadow: 0 2px 12px rgba(0,107,90,0.25);
+    }
+
+    .tab-btn:not(.active):hover { color: var(--text); background: var(--surface-dim); }
+
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; animation: fadeUp 0.25s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-ambient);
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .input-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+
+    .field { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 140px; }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-variant);
+    }
+
+    input, select {
+      background: var(--surface-low);
+      border: 2px solid transparent;
+      border-radius: var(--radius-full);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 11px 18px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    input::placeholder { color: var(--muted); font-weight: 400; }
+    input:focus, select:focus {
+      border-color: var(--primary-container);
+      box-shadow: 0 0 0 4px var(--mint-glow);
+      background: var(--surface);
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a75' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      padding-right: 40px;
+      cursor: pointer;
+    }
+
+    select option { background: #fff; color: var(--text); }
+
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+    .checkbox-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-low);
+      border: 2px solid var(--border-solid);
+      border-radius: var(--radius-full);
+      padding: 7px 16px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-variant);
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .checkbox-chip input[type="checkbox"] { display: none; }
+    .checkbox-chip.checked { background: #e6fdf9; border-color: var(--primary-container); color: var(--primary); }
+
+    .btn {
+      padding: 11px 26px;
+      border: none;
+      border-radius: var(--radius-full);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 2px 12px rgba(0,107,90,0.2); }
+    .btn-primary:hover { background: #005143; box-shadow: 0 4px 20px rgba(0,107,90,0.3); transform: translateY(-1px); }
+
+    .btn-secondary { background: var(--primary-container); color: var(--primary); font-weight: 700; }
+    .btn-secondary:hover { background: #00b89c; transform: translateY(-1px); }
+
+    .btn-danger { background: var(--danger-container); border: none; color: var(--danger); font-size: 12px; padding: 7px 14px; }
+    .btn-danger:hover { background: #ffc4c0; }
+
+    .member-list { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .member-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-low);
+      border: 2px solid var(--border-solid);
+      border-radius: var(--radius-full);
+      padding: 8px 10px 8px 8px;
+      font-size: 14px;
+      font-weight: 600;
+      animation: fadeUp 0.2s ease;
+    }
+
+    .avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: #e6fdf9;
+      border: 2px solid var(--primary-container);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .remove-btn {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-dim);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+      margin-left: 4px;
+    }
+
+    .remove-btn:hover { background: var(--danger-container); color: var(--danger); }
+
+    .expense-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+      animation: fadeUp 0.2s ease;
+    }
+
+    .expense-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .expense-item:first-child { padding-top: 0; }
+
+    .expense-desc { font-weight: 700; font-size: 15px; margin-bottom: 6px; letter-spacing: -0.01em; }
+    .expense-meta { font-size: 12px; color: var(--muted); line-height: 1.8; }
+    .expense-amount { font-size: 20px; font-weight: 700; color: var(--primary); white-space: nowrap; letter-spacing: -0.02em; }
+    .expense-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+    .tag {
+      display: inline-block;
+      background: var(--surface-low);
+      border: 1px solid var(--border-solid);
+      border-radius: var(--radius-full);
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-variant);
+      margin: 2px 2px 0 0;
+    }
+
+    .settle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-ambient);
+      animation: fadeUp 0.2s ease;
+    }
+
+    .settle-names { display: flex; align-items: center; font-weight: 700; font-size: 15px; }
+    .settle-arrow { color: var(--muted); font-size: 16px; margin: 0 12px; }
+    .settle-from  { color: var(--danger); }
+    .settle-to    { color: var(--primary); }
+
+    .settle-amount {
+      font-size: 16px;
+      font-weight: 700;
+      background: #e6fdf9;
+      color: var(--primary);
+      padding: 7px 18px;
+      border-radius: var(--radius-full);
+      border: 1.5px solid var(--primary-container);
+    }
+
+    .empty { text-align: center; color: var(--muted); padding: 36px 0; font-size: 14px; }
+    .all-clear { text-align: center; padding: 36px 0; }
+    .all-clear .big { font-size: 40px; margin-bottom: 10px; }
+    .all-clear p { color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 600px) {
+      header { padding: 16px 20px; }
+      .tab-btn { padding: 7px 14px; font-size: 12px; }
+      main { padding: 28px 16px 0; }
+      .card { padding: 20px; }
+      .section-title { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    Split<span>Right</span>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('members', this)">Members</button>
+    <button class="tab-btn" onclick="switchTab('expenses', this)">Expenses</button>
+    <button class="tab-btn" onclick="switchTab('settle', this)">Settle Up</button>
+  </div>
+</header>
+
+<main>
+
+  <div id="tab-members" class="section active">
+    <div class="section-header">
+      <div class="section-title">Members</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Add Member</div>
+      <div class="input-row">
+        <div class="field">
+          <label>Name</label>
+          <input type="text" id="member-name" placeholder="e.g. Ravi, Kiran, Priya…" onkeydown="if(event.key==='Enter') addMember()" />
+        </div>
+        <button class="btn btn-primary" onclick="addMember()">Add Member</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Current Members</div>
+      <div class="member-list" id="member-list">
+        <div class="empty">No members yet — add some above.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-expenses" class="section">
+    <div class="section-header">
+      <div class="section-title">Expenses</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Add Expense</div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="input-row">
+          <div class="field" style="flex:2">
+            <label>Description</label>
+            <input type="text" id="exp-desc" placeholder="e.g. Dinner at Rayalaseema" />
+          </div>
+          <div class="field" style="flex:1">
+            <label>Amount (₹)</label>
+            <input type="number" id="exp-amount" placeholder="0.00" min="0" step="0.01" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field" style="flex:1">
+            <label>Paid By</label>
+            <select id="exp-payer"></select>
+          </div>
+          <div class="field" style="flex:1">
+            <label>Date</label>
+            <input type="date" id="exp-date" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Split Among</label>
+          <div class="checkbox-group" id="split-checkboxes">
+            <span style="color:var(--muted);font-size:13px;">Add members first</span>
+          </div>
+        </div>
+        <div>
+          <button class="btn btn-secondary" onclick="addExpense()">Add Expense</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">All Expenses</div>
+      <div id="expense-list"><div class="empty">No expenses logged yet.</div></div>
+    </div>
+  </div>
+
+  <div id="tab-settle" class="section">
+    <div class="section-header">
+      <div class="section-title">Settle Up</div>
+      <button class="btn btn-primary" onclick="loadSettle()">↻ Refresh</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Minimum Transactions to Clear All Debts</div>
+      <div id="settle-list"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  let members = [];
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'expenses') loadExpenses();
+    if (name === 'settle')   loadSettle();
+    if (name === 'members')  loadMembers();
+  }
+
+  async function loadMembers() {
+    const res = await fetch('/api/members');
+    members = await res.json();
+    renderMembers();
+    renderSplitCheckboxes();
+    renderPayerSelect();
+  }
+
+  function initials(name) {
+    return name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  }
+
+  function renderMembers() {
+    const el = document.getElementById('member-list');
+    if (members.length === 0) {
+      el.innerHTML = '<div class="empty">No members yet — add some above.</div>';
+      return;
+    }
+    el.innerHTML = members.map(m => `
+      <div class="member-chip">
+        <div class="avatar">${initials(m.name)}</div>
+        ${m.name}
+        <button class="remove-btn" onclick="removeMember(${m.id})">×</button>
+      </div>
+    `).join('');
+  }
+
+  function renderPayerSelect() {
+    const sel = document.getElementById('exp-payer');
+    sel.innerHTML = members.length === 0
+      ? '<option>Add members first</option>'
+      : members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  }
+
+  function renderSplitCheckboxes() {
+    const el = document.getElementById('split-checkboxes');
+    if (members.length === 0) {
+      el.innerHTML = '<span style="color:var(--muted);font-size:13px;">Add members first</span>';
+      return;
+    }
+    el.innerHTML = members.map(m => `
+      <label class="checkbox-chip checked" id="chip-${m.id}" onclick="toggleChip(this, ${m.id})">
+        <input type="checkbox" checked value="${m.id}" id="chk-${m.id}" />
+        ${m.name}
+      </label>
+    `).join('');
+  }
+
+  function toggleChip(label, id) {
+    const chk = document.getElementById('chk-' + id);
+    chk.checked = !chk.checked;
+    label.classList.toggle('checked', chk.checked);
+  }
+
+  async function addMember() {
+    const input = document.getElementById('member-name');
+    const name = input.value.trim();
+    if (!name) return;
+    const res = await fetch('/api/members', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    if (res.ok) { input.value = ''; loadMembers(); }
+    else { const err = await res.json(); alert(err.error); }
+  }
+
+  async function removeMember(id) {
+    if (!confirm('Remove this member? Their expenses will also be deleted.')) return;
+    await fetch('/api/members/' + id, { method: 'DELETE' });
+    loadMembers();
+  }
+
+  async function loadExpenses() {
+    renderPayerSelect();
+    renderSplitCheckboxes();
+    const res = await fetch('/api/expenses');
+    const expenses = await res.json();
+    const el = document.getElementById('expense-list');
+    if (expenses.length === 0) {
+      el.innerHTML = '<div class="empty">No expenses logged yet.</div>';
+      return;
+    }
+    el.innerHTML = expenses.map(e => `
+      <div class="expense-item">
+        <div>
+          <div class="expense-desc">${e.description}</div>
+          <div class="expense-meta">
+            Paid by <strong style="color:var(--primary)">${e.paid_by_name}</strong> &nbsp;·&nbsp; ${e.date}<br/>
+            ${e.splits.map(s => `<span class="tag">${s.name} ₹${s.share.toFixed(2)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="expense-right">
+          <div class="expense-amount">₹${e.amount.toFixed(2)}</div>
+          <button class="btn btn-danger" onclick="deleteExpense(${e.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function addExpense() {
+    const desc    = document.getElementById('exp-desc').value.trim();
+    const amount  = parseFloat(document.getElementById('exp-amount').value);
+    const paid_by = parseInt(document.getElementById('exp-payer').value);
+    const date    = document.getElementById('exp-date').value || new Date().toISOString().split('T')[0];
+    const split_among = [...document.querySelectorAll('#split-checkboxes input:checked')].map(c => parseInt(c.value));
+
+    if (!desc || isNaN(amount) || amount <= 0) return alert('Fill in description and amount.');
+    if (split_among.length === 0) return alert('Select at least one person to split with.');
+
+    const res = await fetch('/api/expenses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: desc, amount, paid_by, date, split_among })
+    });
+
+    if (res.ok) {
+      document.getElementById('exp-desc').value = '';
+      document.getElementById('exp-amount').value = '';
+      loadExpenses();
+    }
+  }
+
+  async function deleteExpense(id) {
+    if (!confirm('Delete this expense?')) return;
+    await fetch('/api/expenses/' + id, { method: 'DELETE' });
+    loadExpenses();
+  }
+
+  async function loadSettle() {
+    const res  = await fetch('/api/settle');
+    const txns = await res.json();
+    const el   = document.getElementById('settle-list');
+    if (txns.length === 0) {
+      el.innerHTML = `<div class="all-clear"><div class="big">✅</div><p>All settled up! No one owes anyone.</p></div>`;
+      return;
+    }
+    el.innerHTML = txns.map(t => `
+      <div class="settle-item">
+        <div class="settle-names">
+          <span class="settle-from">${t.from}</span>
+          <span class="settle-arrow">→</span>
+          <span class="settle-to">${t.to}</span>
+        </div>
+        <div class="settle-amount">₹${t.amount.toFixed(2)}</div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+  loadMembers();
+</script>
+
+</body>
+</html>
